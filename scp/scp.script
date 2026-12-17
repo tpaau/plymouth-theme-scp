@@ -19,6 +19,19 @@ secure;
 contain;
 protect;
 time = 0.0;
+password_box_image;
+password_box;
+password_prompt_sprite;
+password_dots_sprite;
+password_font = "Sans 16";
+password_prompt_font = "Sans 10";
+password_color = 0.9;
+password_prompt_color = 0.5;
+password_pad = 16;
+password_lane_w = 180;
+password_box_opacity = 0.7;
+password_bottom_pad = 28;
+password_text_gap = 12;
 
 
 fun out_cubic(t) {
@@ -205,6 +218,15 @@ fun init() {
 	protect.sprite.SetPosition(protect.x, protect.y);
 	protect.sprite.SetOpacity(0);
 
+	password_box_image = Image("password_box.png");
+	password_box = Sprite(password_box_image);
+	password_box.SetOpacity(0);
+
+	password_prompt_sprite = Sprite();
+	password_prompt_sprite.SetOpacity(0);
+	password_dots_sprite = Sprite();
+	password_dots_sprite.SetOpacity(0);
+
 	if (Plymouth.GetMode() != "boot") {
 		outer_ring.sprite.SetOpacity(1);
 		inner_ring.sprite.SetOpacity(1);
@@ -243,3 +265,64 @@ fun init() {
 }
 
 init();
+
+
+fun show_password(prompt, bullets, entry) {
+	prompt_image = Image.Text(prompt, 1, 1, 1, password_prompt_color, password_prompt_font, "left");
+
+	dots_text = entry;
+	for (i = 0; i < bullets; i++) {
+		dots_text = dots_text + " •";
+	}
+	dots_image = Image.Text(dots_text, 1, 1, 1, password_color, password_font, "left");
+
+	# Clip the dots to a fixed-width lane so the box never grows while typing.
+	if (dots_image.GetWidth() > password_lane_w) {
+		dots_image = dots_image.Crop(0, 0, password_lane_w, dots_image.GetHeight());
+	}
+
+	box_w = password_box_image.GetWidth();
+	box_h = password_box_image.GetHeight();
+	box_x = Math.Int((width - box_w) / 2);
+
+	# Box anchored near the bottom edge, small dim prompt label underneath.
+	text_y = Math.Int(height - password_bottom_pad - prompt_image.GetHeight());
+	box_y = text_y - password_text_gap - box_h;
+
+	# Integer positions only: fractional sprite coords make plymouth resample.
+	password_box.SetPosition(box_x, box_y, 9);
+
+	prompt_x = Math.Int((width - prompt_image.GetWidth()) / 2);
+	password_prompt_sprite.SetImage(prompt_image);
+	password_prompt_sprite.SetPosition(prompt_x, text_y, 10);
+
+	dots_y = box_y + Math.Int((box_h - dots_image.GetHeight()) / 2);
+	password_dots_sprite.SetImage(dots_image);
+	password_dots_sprite.SetPosition(box_x + password_pad, dots_y, 10);
+
+	password_box.SetOpacity(password_box_opacity);
+	password_prompt_sprite.SetOpacity(1);
+	password_dots_sprite.SetOpacity(1);
+}
+
+
+fun display_password(prompt, bullets) {
+	show_password(prompt, bullets, "");
+}
+
+
+fun display_question(prompt, entry) {
+	show_password(prompt, 0, entry);
+}
+
+
+fun display_normal() {
+	password_box.SetOpacity(0);
+	password_prompt_sprite.SetOpacity(0);
+	password_dots_sprite.SetOpacity(0);
+}
+
+
+Plymouth.SetDisplayPasswordFunction(display_password);
+Plymouth.SetDisplayQuestionFunction(display_question);
+Plymouth.SetDisplayNormalFunction(display_normal);
