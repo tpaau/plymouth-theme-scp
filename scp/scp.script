@@ -30,8 +30,18 @@ password_prompt_color = 0.5;
 password_pad = 16;
 password_lane_w = 180;
 password_box_opacity = 0.7;
-password_bottom_pad = 28;
+password_bottom_pad = 60;
 password_text_gap = 12;
+progress_track_image;
+progress_fill_image;
+progress_track;
+progress_fill;
+service_sprite;
+service_y;
+service_font = "Sans 10";
+service_color = 0.5;
+bottom_margin = 18;
+service_gap = 6;
 
 
 fun out_cubic(t) {
@@ -227,6 +237,25 @@ fun init() {
 	password_dots_sprite = Sprite();
 	password_dots_sprite.SetOpacity(0);
 
+	# Progress bar and service line at the very bottom of the screen.
+	progress_track_image = Image("progress_track.png");
+	progress_fill_image = Image("progress_fill.png");
+	progress_track = Sprite(progress_track_image);
+	progress_fill = Sprite(progress_fill_image);
+	progress_track.SetOpacity(1);
+	progress_fill.SetOpacity(0);
+
+	service_sprite = Sprite();
+	service_sprite.SetOpacity(0);
+
+	bar_x = Math.Int((width - progress_track_image.GetWidth()) / 2);
+	bar_y = height - bottom_margin - progress_track_image.GetHeight();
+	progress_track.SetPosition(bar_x, bar_y, 7);
+	progress_fill.SetPosition(bar_x, bar_y, 6);
+
+	service_height = Image.Text("Ay", 1, 1, 1, 1, service_font).GetHeight();
+	service_y = Math.Int(bar_y - service_gap - service_height);
+
 	if (Plymouth.GetMode() != "boot") {
 		outer_ring.sprite.SetOpacity(1);
 		inner_ring.sprite.SetOpacity(1);
@@ -323,6 +352,33 @@ fun display_normal() {
 }
 
 
+fun set_progress(elapsed, progress) {
+	max_w = progress_fill_image.GetWidth();
+	w = Math.Int(Math.Clamp(progress, 0, 1) * max_w);
+	if (w < 1) {
+		progress_fill.SetOpacity(0);
+	} else {
+		progress_fill.SetImage(progress_fill_image.Crop(0, 0, w, progress_fill_image.GetHeight()));
+		progress_fill.SetOpacity(1);
+	}
+}
+
+
+fun show_service(text) {
+	if (text == "") {
+		service_sprite.SetOpacity(0);
+	} else {
+		image = Image.Text(text, 1, 1, 1, service_color, service_font, "center");
+		service_sprite.SetImage(image);
+		service_sprite.SetPosition(Math.Int((width - image.GetWidth()) / 2), service_y, 10);
+		service_sprite.SetOpacity(1);
+	}
+}
+
+
 Plymouth.SetDisplayPasswordFunction(display_password);
 Plymouth.SetDisplayQuestionFunction(display_question);
 Plymouth.SetDisplayNormalFunction(display_normal);
+Plymouth.SetBootProgressFunction(set_progress);
+Plymouth.SetDisplayMessageFunction(show_service);
+Plymouth.SetUpdateStatusFunction(show_service);
